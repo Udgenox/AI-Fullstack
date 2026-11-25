@@ -1,0 +1,12 @@
+# Telegram token
+token.mjs
+
+# IDE
+.idea/
+
+# Dependencies
+node_modules/
+
+# Environment
+.env
+.env.*
