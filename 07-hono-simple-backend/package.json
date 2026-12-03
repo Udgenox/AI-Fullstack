@@ -1,0 +1,11 @@
+{
+  "name": "07-hono-simple-backend",
+  "scripts": {
+    "dev": "node index.mjs",
+    "tunnel": "ngrok http 3000 --url https://tinwork-showman-uncurled.ngrok-free.dev"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "hono": "^4.13.23"
+  }
+}
