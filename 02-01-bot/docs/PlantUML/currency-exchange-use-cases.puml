@@ -1,0 +1,54 @@
+@startuml
+left to right direction
+actor "Пользователь\n(личный чат/группа)" as U
+actor Telegram as T
+actor "Frankfurter API\nбез авторизации; бесплатно" as F
+rectangle "Telegram-бот — конвертация валют" {
+  usecase "Проверить секрет webhook\nи маршрутизировать новое сообщение" as Route
+  usecase "/start: приветствие\nс именем, если доступно" as Start
+  usecase "/convert: проверить положительную сумму\n(точка/запятая) и буквенные коды валют" as Convert
+  usecase "Получить курс и дату\nGET /v2/rate/{from}/{to}" as Rate
+  usecase "Рассчитать результат\nдо 4 знаков; разделитель тысяч" as Result
+  usecase "Одинаковые валюты\nкурс 1" as Same
+  usecase "Ошибка формата\nподсказка + пример" as FormatError
+  usecase "Неизвестная валюта (HTTP 422)\nпонятная ошибка + подсказка" as CurrencyError
+  usecase "Ошибка сервиса\nпопросить попробовать позже" as ApiError
+  usecase "Ответ по умолчанию\nобязательная фраза + список /start, /convert" as Fallback
+  usecase "Нет нового message\nигнорировать без ответа" as Ignore
+}
+U --> T : команда/текст/вложение
+T --> Route : webhook update
+Route --> Start : /start (регистронезависимо)
+Route --> Convert : /convert, также /convert@bot
+Route --> Fallback : текст, /foo, стикер/фото
+Route --> Ignore : edited message/нет message
+Convert --> Rate : валидный запрос, валюты разные
+Convert --> Same : валюты совпадают
+Convert --> FormatError : неверные аргументы/сумма/код
+Rate --> F : запрашивает актуальный курс
+F --> Rate : base, quote, rate, date или HTTP 422/ошибка
+Rate --> Result
+Rate --> CurrencyError : HTTP 422
+Rate --> ApiError : сбой/недоступность
+Same --> Result
+Start --> T : русский ответ; без имени — без имени
+Result --> T : сумма, дата курса API, курс
+FormatError --> T
+CurrencyError --> T
+ApiError --> T
+Fallback --> T
+note bottom of Route
+Правила: лишние пробелы не влияют; неправильный webhook-секрет отклоняется.
+Секреты Telegram/webhook не хранятся в репозитории.
+end note
+note bottom of Result
+Результат округляется максимум до 4 знаков; тысячи разделяются запятыми.
+Дата — дата курса API (выходные/праздники); все ответы на русском.
+end note
+note bottom of Fallback
+«Рад буду помочь, выбери команду» и список команд.
+Любой ввод не должен ронять бота; webhook подтверждается успешным статусом.
+/start и fallback почти мгновенны; /convert — несколько секунд.
+Эхо и задержка 5 секунд удалены; расширение: новый маршрут + сценарий.
+end note
+@enduml

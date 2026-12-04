@@ -1,0 +1,23 @@
+@startuml C4_Deployment_TelegramEchoBot
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Deployment.puml
+
+title Развёртывание — Telegram echo-бот
+
+System_Ext(telegram, "Telegram Bot API", "Принимает регистрацию webhook и исходящие сообщения, отправляет обновления боту.")
+
+Deployment_Node(execution_host, "Окружение запуска", "Хост не указан", "Проект не фиксирует ОС или облачного провайдера.") {
+    Deployment_Node(node_runtime, "Среда Node.js", "Node.js", "Запускает сервер из src/index.mjs на process.env.PORT или порту 3000.") {
+        Container(bot_app, "Webhook-приложение", "Node.js, Hono", "Обрабатывает POST /telegram/webhook и отправляет эхо-ответы через Telegram Bot API.")
+    }
+
+    Deployment_Node(ngrok_agent, "Агент туннеля", "ngrok CLI", "Запускается скриптом npm run tunnel и перенаправляет порт 3000.")
+}
+
+Deployment_Node(ngrok_edge, "Публичная точка входа", "ngrok", "Настроенный домен tinwork-showman-uncurled.ngrok-free.dev принимает публичные HTTPS-запросы.")
+
+Rel(telegram, ngrok_edge, "HTTPS: POST /telegram/webhook")
+Rel(ngrok_edge, ngrok_agent, "Передаёт запросы через туннель")
+Rel(ngrok_agent, bot_app, "Перенаправляет на localhost:3000")
+Rel(bot_app, telegram, "HTTPS: setWebhook и sendMessage")
+
+@enduml

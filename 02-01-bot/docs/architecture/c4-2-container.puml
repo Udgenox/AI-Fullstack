@@ -1,0 +1,18 @@
+@startuml C4_Container_TelegramEchoBot
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title Контейнеры — Telegram echo-бот
+
+Person(user, "Пользователь Telegram", "Отправляет боту текстовые сообщения.")
+System_Ext(telegram, "Telegram Bot API", "Передаёт webhook-обновления и принимает команды на отправку сообщений.")
+
+System_Boundary(bot_system, "Telegram echo-бот") {
+    Container(app, "Webhook-приложение", "Node.js, Hono", "Принимает HTTPS webhook-запросы, проверяет секрет и обрабатывает текстовые сообщения.")
+}
+
+Rel(user, telegram, "Отправляет текстовые сообщения")
+Rel(telegram, app, "Передаёт webhook по HTTPS")
+Rel(app, telegram, "Настраивает webhook и отправляет сообщения по HTTPS")
+Rel(telegram, user, "Доставляет ответы бота")
+
+@enduml

@@ -1,0 +1,43 @@
+flowchart LR
+    user["Пользователь<br/>личный чат или группа"]
+    telegram[Telegram]
+    subgraph bot["Telegram-бот — валюта"]
+      route["Маршрутизировать новое сообщение<br/>первое слово, без учёта регистра<br/>/convert@имя_бота допустимо"]
+      start["/start: приветствие<br/>с именем, если оно есть"]
+      convert["/convert: проверить запрос<br/>положительная сумма; точка/запятая;<br/>коды валют ISO 4217, регистр не важен"]
+      rate["Получить курс и дату<br/>Frankfurter GET /v2/rate/{from}/{to}"]
+      result["Рассчитать и оформить результат<br/>до 4 знаков после запятой;<br/>разделитель тысяч; дата курса"]
+      same["Одинаковые валюты<br/>курс = 1"]
+      invalid["Ошибка формата<br/>«Не понял запрос» + формат и пример"]
+      unknown["Неизвестная валюта (HTTP 422)<br/>понятная ошибка + формат"]
+      unavailable["Сервис недоступен/ошибка<br/>сообщение «попробуй позже»"]
+      fallback["Ответ по умолчанию<br/>обязательная фраза и список /start, /convert"]
+      ignore["Нет нового сообщения<br/>игнорировать без ответа"]
+      webhook["Webhook: проверить секрет;<br/>неверный секрет — отклонить"]
+      reliable["Не допускать падения от ввода;<br/>всегда подтверждать webhook успешным статусом"]
+    end
+    frankfurter["Frankfurter API<br/>без авторизации; бесплатно"]
+    user -->|команда, текст, вложение| telegram
+    telegram -->|обновление| webhook --> route
+    route -->|/start| start
+    route -->|/convert| convert
+    route -->|обычный текст, /foo, стикер/фото| fallback
+    route -->|edited message или нет нового message| ignore
+    convert -->|ошибка параметров| invalid
+    convert -->|from = to| same --> result
+    convert -->|валидные разные валюты| rate --> frankfurter
+    frankfurter -->|rate, base, quote, date| result
+    frankfurter -->|422 invalid currency| unknown
+    frankfurter -->|сбой/ошибка| unavailable
+    rate -->|HTTP 422| unknown
+    rate -->|ошибка/недоступность| unavailable
+    start -->|ответ на русском| telegram
+    result -->|сумма + дата + курс на русском| telegram
+    invalid --> telegram
+    unknown --> telegram
+    unavailable --> telegram
+    fallback --> telegram
+    reliable -.-> webhook
+    telegram -->|показывает ответ| user
+    details["NFR: ответ /start и fallback практически мгновенно; /convert — несколько секунд при доступном API.<br/>Секреты Telegram/webhook вне репозитория. Все ответы на русском.<br/>Эхо и задержка 5 секунд удалены. Расширение: новый маршрут + отдельный сценарий."]
+    details -.-> bot

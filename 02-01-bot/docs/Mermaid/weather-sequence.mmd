@@ -1,0 +1,35 @@
+sequenceDiagram
+    autonumber
+    actor U as Пользователь
+    participant T as Telegram
+    participant B as Бот / webhook
+    participant W as WeatherAPI.com
+    Note over U,B: Маршруты /start, /convert и fallback сохраняют поведение currency-exchange; приветствие и список команд теперь включают погоду.
+    U->>T: /weather Минск (или /weather New York)
+    T->>B: Webhook + секретный токен
+    alt Секрет неверный
+      B-->>T: Отклонить запрос; ничего не отправлять
+    else Секрет корректный и есть новое сообщение
+      B->>B: Нормализовать команду (регистр, @имя_бота); взять весь текст после команды как город
+      alt Город не указан
+        B->>T: 🤔 Не указан город.\nФормат: /weather <город>\nНапример: /weather Минск (AC-4)
+      else Город указан
+        B->>W: GET https://api.weatherapi.com/v1/current.json?key=<ключ>&q=<весь город>&lang=ru
+        Note over B,W: Ключ — секрет вне репозитория; не включать в ответ или логи. Русский/английский и названия из нескольких слов допустимы.
+        alt Город найден (HTTP 200)
+          W-->>B: location.name, country, localtime; current.temp_c, feelslike_c, condition.text, wind_kph, humidity
+          B->>T: 🌤 {город}, {страна} ({местное время})\n{описание}, {температура}°C (ощущается как {ощущаемая}°C)\nВетер {км/ч} км/ч, влажность {проценты}%
+          Note over B,T: Все погодные поля указаны; описание на русском. (AC-1, AC-2, AC-3)
+        else Город не найден (HTTP 400, код 1006)
+          W-->>B: No matching location found.
+          B->>T: ❌ Не нашёл город «{запрос}». + формат и пример (AC-5)
+        else Ключ неверный (HTTP 401, коды 1002/2006), API недоступен или иная ошибка
+          W-->>B: Ошибка без раскрытия ключа
+          B->>T: ⚠️ Сервис погоды сейчас недоступен, попробуй позже (AC-6)
+        end
+      end
+      Note over B,T: Ошибка погоды не влияет на /convert. Ответ /weather — несколько секунд при доступном API.
+    else Секрет корректный, но нет нового message
+      B->>T: Игнорировать без ответа
+    end
+    T-->>U: Показать погодный ответ

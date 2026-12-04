@@ -1,0 +1,49 @@
+@startuml
+left to right direction
+actor Пользователь as U
+actor Telegram as T
+actor "Frankfurter API" as F
+actor "WeatherAPI.com\nбесплатный тариф с лимитом" as W
+rectangle "Telegram-бот — валюта и погода" {
+  usecase "Проверить webhook и\nмаршрутизировать сообщение" as Route
+  usecase "/start: приветствие с именем\nи примерами /convert, /weather" as Start
+  usecase "/convert: конвертация валют\n(поведение прежнее)" as Convert
+  usecase "/weather <город>: весь остаток текста — город;\nрусский/английский, несколько слов" as Weather
+  usecase "Запрос текущей погоды\n/v1/current.json?key=…&q=…&lang=ru" as Request
+  usecase "Ответить: город, страна, местное время,\nописание, °C, ощущается как °C,\nветер км/ч, влажность %" as Result
+  usecase "Город не указан\nформат и пример" as Missing
+  usecase "HTTP 400 / код 1006\nгород не найден + подсказка" as NotFound
+  usecase "API/ключ/иная ошибка\nпопробуй позже" as Failure
+  usecase "Ответ по умолчанию\nфраза + список трёх команд" as Fallback
+}
+U --> T : сообщение
+T --> Route : webhook update
+Route --> Start : /start
+Route --> Convert : /convert
+Route --> Weather : /weather (регистр и @bot учтены)
+Route --> Fallback : остальное/нет текста
+Weather --> Missing : город отсутствует
+Weather --> Request : город указан
+Request --> W : lang=ru, персональный ключ
+W --> Result : location.*, current.* поля
+W --> NotFound : 400 / 1006
+W --> Failure : 401 / 1002, 2006; прочая ошибка
+Convert --> F : Frankfurter без изменений
+Start --> T
+Convert --> T
+Result --> T
+Missing --> T
+NotFound --> T
+Failure --> T
+Fallback --> T
+note bottom of Request
+Поля: location.name, country, localtime; current.temp_c, feelslike_c,
+condition.text, wind_kph, humidity. Описание на русском.
+Ключ только вне репозитория (в репозитории допустима заглушка),
+не показывать пользователю и не писать в логи.
+end note
+note bottom of Failure
+Сбой погоды не влияет на /convert. Ответ /weather — несколько секунд
+при доступном API. Все ответы на русском; секрет webhook проверяется.
+end note
+@enduml

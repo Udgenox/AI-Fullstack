@@ -1,0 +1,15 @@
+@startuml C4_Context_TelegramEchoBot
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title Контекст системы — Telegram echo-бот
+
+Person(user, "Пользователь Telegram", "Отправляет боту текстовые сообщения и получает эхо-ответы.")
+System(bot, "Telegram echo-бот", "Принимает Telegram webhook, проверяет секрет и повторяет текстовое сообщение через 5 секунд.")
+System_Ext(telegram, "Telegram Bot API", "Доставляет обновления боту и отправляет сообщения пользователю.")
+
+Rel(user, telegram, "Отправляет текстовые сообщения")
+Rel(telegram, bot, "Передаёт обновления и webhook-запросы по HTTPS")
+Rel(bot, telegram, "Настраивает webhook и отправляет эхо-ответы по HTTPS")
+Rel(telegram, user, "Доставляет ответы бота")
+
+@enduml

@@ -1,0 +1,24 @@
+@startuml C4_Component_WebhookApp
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title Компоненты — Webhook-приложение
+
+System_Ext(telegram, "Telegram Bot API", "Передаёт webhook-обновления, настраивает webhook и доставляет исходящие сообщения.")
+
+Container_Boundary(webhook_app, "Webhook-приложение — Node.js, Hono") {
+    Component(server_entry, "Точка входа сервера", "JavaScript Module", "Запускает HTTP-сервер и при запуске регистрирует URL webhook в Telegram.")
+    Component(http_app, "HTTP-приложение", "Hono Application", "Создаёт экземпляр Hono, подключает маршрутизатор и отвечает 404 для неизвестных путей.")
+    Component(webhook_router, "Маршрутизатор webhook", "Hono Router", "Проверяет секретный заголовок, читает обновление и вызывает сценарий обработки сообщения.")
+    Component(echo_use_case, "Сценарий эхо-ответа", "JavaScript Module", "Игнорирует сообщения без текста, ждёт 5 секунд и передаёт текст для отправки с заданным префиксом.")
+    Component(telegram_client, "Клиент Telegram Bot API", "JavaScript Module", "Вызывает Telegram Bot API для регистрации webhook и отправки сообщений.")
+}
+
+Rel(server_entry, http_app, "Передаёт HTTP-обработчик серверу")
+Rel(server_entry, telegram_client, "Регистрирует webhook при запуске")
+Rel(http_app, webhook_router, "Подключает маршрут")
+Rel(webhook_router, echo_use_case, "Передаёт сообщение и функцию отправки")
+Rel(webhook_router, telegram_client, "Передаёт sendMessage как действие")
+Rel(telegram_client, telegram, "HTTPS: setWebhook и sendMessage")
+Rel(telegram, webhook_router, "HTTPS: POST /telegram/webhook")
+
+@enduml

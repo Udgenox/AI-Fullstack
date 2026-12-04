@@ -1,0 +1,37 @@
+flowchart LR
+    user["Пользователь<br/>личный чат или группа"]
+    telegram[Telegram]
+    subgraph bot["Telegram-бот — валюта и погода"]
+      route["Маршрутизация первого слова<br/>без учёта регистра, суффикс @bot и лишние пробелы"]
+      start["/start: приветствие с именем<br/>и примерами /convert и /weather"]
+      convert["/convert: конвертация Frankfurter<br/>без изменений относительно спецификации валют"]
+      weather["/weather <город>: весь остаток текста — город;<br/>поддержка русского/английского и названий из нескольких слов"]
+      request["Запросить текущую погоду<br/>GET /v1/current.json?key=…&q=…&lang=ru"]
+      response["Ответ: город, страна, местное время,<br/>описание по-русски, °C, ощущается как °C,<br/>ветер км/ч, влажность %"]
+      noCity["Город не указан<br/>«Не указан город» + формат и пример"]
+      notFound["HTTP 400 / код 1006<br/>«Не нашёл город» + формат и пример"]
+      serviceError["Ошибка сервиса, неверный ключ<br/>или иная ошибка: «попробуй позже»"]
+      fallback["Ответ по умолчанию<br/>обязательная фраза + /start, /convert, /weather"]
+      webhook["Webhook: секрет обязателен;<br/>неверный секрет — отклонить"]
+    end
+    W["WeatherAPI.com<br/>https://api.weatherapi.com<br/>API-ключ, бесплатный тариф с лимитом"]
+    F["Frankfurter API"]
+    user -->|сообщение| telegram -->|webhook| webhook --> route
+    route -->|/start| start
+    route -->|/convert| convert --> F
+    route -->|/weather| weather
+    route -->|остальное / нет текста| fallback
+    weather -->|без города| noCity
+    weather -->|город указан| request --> W
+    W -->|location.* и current.*| response
+    W -->|город не найден| notFound
+    W -->|ключ/API/прочая ошибка| serviceError
+    start --> telegram
+    convert --> telegram
+    response --> telegram
+    noCity --> telegram
+    notFound --> telegram
+    serviceError --> telegram
+    fallback --> telegram -->|ответ| user
+    fields["Поля API: location.name, country, localtime; current.temp_c, feelslike_c, condition.text, wind_kph, humidity.<br/>API-ключ только вне репозитория, не показывать и не логировать; в репозитории допустима заглушка (AC-10).<br/>Ошибка погоды не ломает другие команды. /weather — несколько секунд при доступном API. Ответы на русском."]
+    fields -.-> bot

@@ -1,0 +1,36 @@
+@startuml
+title Погода — полные ветви по спецификации
+autonumber
+actor Пользователь as U
+participant Telegram as T
+participant "Бот / webhook" as B
+participant "WeatherAPI.com" as W
+U -> T : /weather Минск или /weather New York
+T -> B : Webhook update + секрет
+alt Неверный секрет
+  B --> T : Отклонить запрос
+else Секрет верен и новое сообщение
+  B -> B : Нормализовать команду (регистр, @имя_бота); взять весь текст города
+  alt Город не указан
+    B -> T : 🤔 Не указан город.\nФормат: /weather <город>\nНапример: /weather Минск (AC-4)
+  else Город указан
+    B -> W : GET /v1/current.json?key=<ключ>&q=<весь город>&lang=ru
+    note over B,W : API: api.weatherapi.com. Ключ хранится вне репозитория, не показывается и не логируется.
+    alt Город найден (HTTP 200)
+      W --> B : location.name, country, localtime; current.temp_c, feelslike_c, condition.text, wind_kph, humidity
+      B -> T : 🌤 {город}, {страна} ({местное время})\n{описание}, {темп}°C (ощущается как {ощущаемая}°C)\nВетер {скорость} км/ч, влажность {влажность}%
+      note over B,T : Описание русское; все поля ответа включены. (AC-1, AC-2, AC-3)
+    else Город не найден (HTTP 400, код 1006)
+      W --> B : No matching location found.
+      B -> T : ❌ Не нашёл город «{запрос}». + формат и пример (AC-5)
+    else Ключ неверный (HTTP 401, 1002/2006), API недоступен или другая ошибка
+      W --> B : Ошибка
+      B -> T : ⚠️ Сервис погоды сейчас недоступен, попробуй позже (AC-6)
+    end
+  end
+  note over B,T : /start включает примеры валют и погоды (AC-7); fallback включает все три команды (AC-8). /convert без изменений (AC-9). Погодная ошибка не ломает другие маршруты.
+else Нет нового message
+  B --> T : Игнорировать без ответа
+end
+T --> U : Показать ответ
+@enduml
