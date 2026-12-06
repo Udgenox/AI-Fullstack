@@ -1,19 +1,52 @@
 import "dotenv/config";
 import { serve } from "@hono/node-server";
+
 import { readConfig } from "./adapters/config/env.js";
+
 import { createTelegramApi } from "./adapters/telegram/telegram-api.js";
-import { createHandleTelegramUpdate } from "./application/use-cases/handle-telegram-update.js";
+import { createWeatherApi } from "./adapters/weather/weatherapi.js";
+import { createFrankfurterApi } from "./adapters/currency/frankfurter-api.js";
+import { createAdviceSlipApi } from "./adapters/advice/advice-slip-api.js";
+
+import { createStartConversation } from "./application/use-cases/start-conversation.js";
+import { createGetCurrentWeather } from "./application/use-cases/get-current-weather.js";
+import { createConvertCurrencyToUsd } from "./application/use-cases/convert-currency-to-usd.js";
+import { createGetRandomAdvice } from "./application/use-cases/get-random-advice.js";
+
+import { createTelegramUpdateController } from "./presentation/telegram/update-controller.js";
 import { createHttpApp } from "./presentation/http/app.js";
 
+// 1. Configuration
 const config = readConfig();
+
+// 2. Infrastructure
 const telegram = createTelegramApi(config.telegramBotToken);
-const handleTelegramUpdate = createHandleTelegramUpdate({ telegram });
+const weather = createWeatherApi(config.weatherApiKey);
+const currency = createFrankfurterApi();
+const advice = createAdviceSlipApi();
+
+// 3. Application
+const startConversation = createStartConversation();
+const getCurrentWeather = createGetCurrentWeather({ weather });
+const convertCurrencyToUsd = createConvertCurrencyToUsd({ currency });
+const getRandomAdvice = createGetRandomAdvice({ advice });
+
+// 4. Presentation
+const telegramUpdateController = createTelegramUpdateController({
+  messenger: telegram,
+  startConversation,
+  getCurrentWeather,
+  convertCurrencyToUsd,
+  getRandomAdvice,
+});
+
 const app = createHttpApp({
-  handleTelegramUpdate,
+  telegramUpdateController,
   webhookSecret: config.webhookSecret,
   webhookPath: config.webhookPath,
 });
 
+// 5. Start server
 serve({ fetch: app.fetch, port: config.port }, (info) => {
   console.log(`Telegram bot listening on http://localhost:${info.port}`);
 });

@@ -1,0 +1,23 @@
+@startuml C4_Container_TelegramBot
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title Контейнеры — Telegram-бот
+
+Person(telegramUser, "Пользователь Telegram", "Отправляет боту команды")
+System_Ext(telegram, "Telegram", "Доставляет webhook-обновления и предоставляет Bot API")
+System_Ext(weatherApi, "WeatherAPI.com", "Возвращает текущую погоду")
+System_Ext(frankfurter, "Frankfurter", "Предоставляет справочные курсы валют")
+System_Ext(adviceSlip, "Advice Slip API", "Возвращает случайный совет без API-ключа")
+
+System_Boundary(telegramBotSystem, "Telegram-бот") {
+    Container(botApplication, "Bot Application", "Node.js 24, JavaScript, Hono", "Принимает Telegram webhook, выполняет команды и формирует ответы в одном процессе")
+}
+
+Rel(telegramUser, telegram, "Отправляет команды и получает ответы", "Telegram")
+Rel(telegram, botApplication, "Передаёт обновления", "Webhook over HTTPS")
+Rel(botApplication, telegram, "Отправляет сообщения", "HTTPS Bot API")
+Rel(botApplication, weatherApi, "Получает текущие условия погоды", "HTTPS")
+Rel(botApplication, frankfurter, "Получает курс исходной валюты к USD", "HTTPS")
+Rel(botApplication, adviceSlip, "Получает случайный совет", "HTTPS")
+
+@enduml

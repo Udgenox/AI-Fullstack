@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "set-webhook": "node scripts/set-webhook.js"
+    "set-webhook": "node scripts/set-webhook.js",
+    "webhook-info": "node scripts/webhook-info.js"
   },
   "dependencies": {
     "@hono/node-server": "^1.19.0",

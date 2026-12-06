@@ -12,52 +12,20 @@
 
 Зависимости направлены внутрь: `presentation → application ← adapters`. Точка сборки (`src/index.js`) соединяет реализации адаптеров и use cases с HTTP-приложением. Presentation не обращается к Telegram API напрямую.
 
-## C4: System Context
+## C4-диаграммы
 
-```mermaid
- C4Context
-   title Контекст Telegram-бота
-   Person(user, "Пользователь", "Общается с ботом в Telegram")
-   System(bot, "Telegram-бот", "Обрабатывает updates и выполняет сценарии приложения")
-   System_Ext(telegram, "Telegram", "Доставляет webhook updates и предоставляет Bot API")
-   System_Ext(ngrok, "ngrok", "Публикует локальный HTTPS endpoint для Telegram")
-   Rel(user, telegram, "Отправляет сообщения")
-   Rel(telegram, ngrok, "POST webhook update")
-   Rel(ngrok, bot, "Проксирует HTTPS запрос")
-   Rel(bot, telegram, "Вызывает Bot API")
-```
-
-## C4: Container / слои приложения
-
-```mermaid
- C4Container
-   title Контейнеры и границы Telegram-бота
-   Person(user, "Пользователь")
-   System_Ext(telegram, "Telegram", "Webhook и Bot API")
-   System_Ext(ngrok, "ngrok", "Публичный HTTPS-туннель")
-   Container_Boundary(app, "Telegram Bot · Node.js") {
-     Container(presentation, "Presentation", "Hono", "Проверяет webhook и преобразует HTTP-вызов в запрос use case")
-     Container(application, "Application", "JavaScript", "Выполняет сценарии обработки Telegram update")
-     Container(adapters, "Adapters", "JavaScript / fetch", "Telegram Bot API, env-конфигурация и Node HTTP server")
-   }
-   Rel(user, telegram, "Сообщение")
-   Rel(telegram, ngrok, "Webhook POST")
-   Rel(ngrok, presentation, "HTTPS прокси")
-   Rel(presentation, application, "Вызывает use case")
-   Rel(application, adapters, "Использует внедрённый порт")
-   Rel(adapters, telegram, "HTTPS Bot API")
-```
+Актуальные C4-диаграммы уровней 1–3 хранятся в [docs/c4/](./docs/c4/README.md) как PlantUML-файлы. Это единственный источник архитектурных диаграмм; при изменении границ системы, контейнеров, компонентов, use cases или внешних интеграций обновлять эти файлы. При работе над C4 следовать локальному [skill](./skills/in-arch-c4-diagrams/SKILL.md); путь `docs/c4/` является project-specific настройкой.
 
 ## Правила реализации
 
 - Не использовать `class`, наследование, `new` для собственных классов и классические сервисные объекты. Предпочитать функции и объектные литералы (`{ execute() {} }`) с явной передачей зависимостей.
 - Не добавлять слой Domain без конкретной потребности. Бизнес-правила и сценарии размещать в Application.
-- Presentation отвечает за HTTP: маршруты Hono, проверку webhook secret, базовую валидацию тела и HTTP-ответы. В нём нет бизнес-логики и вызовов Telegram Bot API.
-- Application содержит use cases. Use case получает нужные зависимости через аргументы фабрики и возвращает объект с операциями, например `{ execute }`.
+- Presentation отвечает за внешний протокол: маршруты Hono, проверку webhook secret, базовую валидацию update, разбор Telegram-команд и форматирование ответов. Он вызывает Application-сценарии и отправляет ответ через внедрённый messaging port; прямых HTTP-вызовов Telegram Bot API в Presentation нет.
+- Application содержит один use case на файл. Каждый use case получает нужные порты через аргументы фабрики и возвращает объект с операцией, например `{ execute }`. Use cases не знают структуру Telegram update и не форматируют HTTP-запросы.
 - Adapters реализуют внешние порты: Telegram API, конфигурацию окружения и запуск Node HTTP server. Детали HTTP/fetch и имена переменных окружения не протекают в use cases.
-- Не помещать секреты в исходники. Использовать `TELEGRAM_BOT_TOKEN` и `WEBHOOK_SECRET` из окружения; `.env` не коммитить.
+- Не помещать секреты в исходники. Использовать `TELEGRAM_BOT_TOKEN`, `WEBHOOK_SECRET` и `WEATHER_API_KEY` из окружения; `.env` не коммитить.
 - Webhook endpoint по умолчанию: `POST /webhooks/telegram`. Для локальной разработки запускать сервер и направлять ngrok на его порт; регистрировать публичный HTTPS URL через `setWebhook`.
-- Изменения структуры сверять с C4-контекстом и контейнерной диаграммой в этом файле. При добавлении внешней системы или существенной границы обновлять диаграммы.
+- Изменения структуры сверять с C4-диаграммами уровней 1–3 в `docs/c4/`. В C4-контейнер выносить только независимо запускаемые части; модули одного Node.js процесса показывать как компоненты. При добавлении внешней системы или существенной границы обновлять диаграммы.
 - Для будущих функций сначала определить use case и необходимые порты, затем подключить их в composition root. Не угадывать будущую функциональность бота.
 
 ## Ожидаемая структура
@@ -66,7 +34,11 @@
 src/
   index.js                         # composition root и запуск
   presentation/http/               # Hono routes и обработка webhook
-  application/use-cases/           # сценарии приложения
+  presentation/telegram/           # разбор Telegram updates и команд
+  application/use-cases/           # один use case на файл
   adapters/config/                 # конфигурация из env
   adapters/telegram/               # клиент Telegram Bot API
+  adapters/weather/                # WeatherAPI.com
+  adapters/currency/               # курсы валют и пересчёт в USD
+  adapters/advice/                 # Advice Slip API
 ```

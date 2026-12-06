@@ -1,0 +1,53 @@
+@startuml C4_Component_TelegramBotApp
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title Компоненты — Bot Application
+
+System_Ext(telegram, "Telegram", "Webhook и HTTPS Bot API")
+System_Ext(weatherApi, "WeatherAPI.com", "API текущей погоды")
+System_Ext(frankfurter, "Frankfurter", "API справочных курсов валют")
+System_Ext(adviceSlip, "Advice Slip API", "Случайные советы без отдельного API-ключа")
+
+Container_Boundary(botApplication, "Bot Application — Node.js 24") {
+    Component(compositionRoot, "Composition Root", "JavaScript module", "src/index.js читает конфигурацию, связывает компоненты и запускает HTTP-сервер")
+    Component(configAdapter, "Environment Configuration", "JavaScript module", "Читает параметры приложения и секреты из переменных окружения")
+    Component(httpApp, "Webhook HTTP App", "Hono JavaScript module", "Проверяет webhook secret, валидирует update и передаёт его контроллеру")
+    Component(updateController, "Telegram Update Controller", "JavaScript module", "Разбирает команды, вызывает use case и отправляет форматированный ответ")
+    Component(startConversation, "Start Conversation Use Case", "JavaScript module", "Возвращает приветствие и список доступных команд")
+    Component(getCurrentWeather, "Get Current Weather Use Case", "JavaScript module", "Получает текущую погоду для указанного города")
+    Component(convertCurrency, "Convert Currency to USD Use Case", "JavaScript module", "Проверяет сумму и получает результат пересчёта в USD")
+    Component(getRandomAdvice, "Get Random Advice Use Case", "JavaScript module", "Получает случайный совет и сообщает об ошибке сервиса")
+    Component(telegramAdapter, "Telegram API Adapter", "JavaScript module", "Отправляет сообщения и управляет webhook через Telegram Bot API")
+    Component(weatherAdapter, "WeatherAPI Adapter", "JavaScript module", "Запрашивает текущие погодные условия по городу")
+    Component(currencyAdapter, "Frankfurter Adapter", "JavaScript module", "Получает справочный курс валюты к USD")
+    Component(adviceAdapter, "Advice Slip Adapter", "JavaScript module", "Запрашивает и проверяет текст случайного совета")
+}
+
+Rel(compositionRoot, configAdapter, "Читает настройки")
+Rel(compositionRoot, httpApp, "Создаёт и запускает")
+Rel(compositionRoot, updateController, "Связывает с use cases и messaging port")
+Rel(compositionRoot, startConversation, "Создаёт")
+Rel(compositionRoot, getCurrentWeather, "Передаёт weather port")
+Rel(compositionRoot, convertCurrency, "Передаёт currency port")
+Rel(compositionRoot, telegramAdapter, "Передаёт ключ Bot API и messaging port")
+Rel(compositionRoot, weatherAdapter, "Передаёт WeatherAPI key")
+Rel(compositionRoot, currencyAdapter, "Создаёт")
+Rel(compositionRoot, adviceAdapter, "Создаёт")
+Rel(compositionRoot, getRandomAdvice, "Передаёт advice port")
+
+Rel(httpApp, updateController, "Передаёт проверенный Telegram update")
+Rel(updateController, startConversation, "Вызывает для /start")
+Rel(updateController, getCurrentWeather, "Вызывает для /weather")
+Rel(updateController, convertCurrency, "Вызывает для /convert")
+Rel(updateController, getRandomAdvice, "Вызывает для /advice")
+Rel(updateController, telegramAdapter, "Отправляет ответ через messaging port")
+Rel(getCurrentWeather, weatherAdapter, "Запрашивает погоду через weather port")
+Rel(convertCurrency, currencyAdapter, "Запрашивает курс через currency port")
+Rel(getRandomAdvice, adviceAdapter, "Запрашивает совет через advice port")
+
+Rel(telegramAdapter, telegram, "HTTPS Bot API")
+Rel(weatherAdapter, weatherApi, "HTTPS current.json")
+Rel(currencyAdapter, frankfurter, "HTTPS rate API")
+Rel(adviceAdapter, adviceSlip, "HTTPS GET /advice")
+
+@enduml

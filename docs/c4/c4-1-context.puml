@@ -1,0 +1,20 @@
+@startuml C4_Context_TelegramBot
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title Контекст системы — Telegram-бот
+
+Person(telegramUser, "Пользователь Telegram", "Отправляет боту команды и получает ответы")
+System(telegramBot, "Telegram-бот", "Показывает погоду, переводит валюту в USD и выдаёт короткий случайный совет")
+System_Ext(telegram, "Telegram", "Доставляет сообщения через webhook и предоставляет Bot API")
+System_Ext(weatherApi, "WeatherAPI.com", "Возвращает текущую погоду по названию города")
+System_Ext(frankfurter, "Frankfurter", "Предоставляет справочные курсы валют")
+System_Ext(adviceSlip, "Advice Slip API", "Возвращает случайный короткий совет без API-ключа")
+
+Rel(telegramUser, telegram, "Отправляет команды и читает ответы", "Telegram")
+Rel(telegram, telegramBot, "Передаёт обновления", "Webhook over HTTPS")
+Rel(telegramBot, telegram, "Отправляет ответы пользователю", "HTTPS Bot API")
+Rel(telegramBot, weatherApi, "Запрашивает погоду в городе", "HTTPS")
+Rel(telegramBot, frankfurter, "Запрашивает курс валюты к USD", "HTTPS")
+Rel(telegramBot, adviceSlip, "Запрашивает случайный совет", "HTTPS")
+
+@enduml

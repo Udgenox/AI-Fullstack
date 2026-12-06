@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 
-export const createHttpApp = ({ handleTelegramUpdate, webhookSecret, webhookPath }) => {
+export const createHttpApp = ({ telegramUpdateController, webhookSecret, webhookPath }) => {
   const app = new Hono();
 
   app.get("/health", (context) => context.json({ status: "ok" }));
@@ -20,7 +20,7 @@ export const createHttpApp = ({ handleTelegramUpdate, webhookSecret, webhookPath
       return context.text("Invalid Telegram update", 400);
     }
 
-    await handleTelegramUpdate.execute(update);
+    await telegramUpdateController.execute(update);
     return context.body(null, 200);
   });
 

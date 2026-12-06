@@ -20,4 +20,5 @@ export const createTelegramApi = (token) => ({
     secret_token: secretToken,
     allowed_updates: ["message"],
   }),
+  getWebhookInfo: () => callTelegram(token, "getWebhookInfo", {}),
 });
