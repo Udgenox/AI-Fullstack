@@ -1,2 +1,3 @@
-export const NGROK_URL = "https://tinwork-showman-uncurled.ngrok-free.dev";
-export const WEBHOOK_URL = new URL("/telegram/webhook", NGROK_URL).toString();
+export const PORT = Number(process.env.PORT) || 3000;
+export const PUBLIC_URL = process.env.PUBLIC_URL;
+export const WEBHOOK_URL = new URL("/telegram/webhook", PUBLIC_URL).toString();

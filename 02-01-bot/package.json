@@ -1,7 +1,7 @@
 {
   "name": "07-hono-simple-backend",
   "scripts": {
-    "dev": "node src/index.mjs",
+    "dev": "node --env-file=.env src/index.mjs",
     "tunnel": "ngrok http 3000 --url https://tinwork-showman-uncurled.ngrok-free.dev"
   },
   "dependencies": {

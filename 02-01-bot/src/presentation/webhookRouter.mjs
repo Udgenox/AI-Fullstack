@@ -1,5 +1,5 @@
 import {Hono} from "hono";
-import {WEBHOOK_SECRET} from "../../../token.mjs";
+import {WEBHOOK_SECRET} from "../../token.mjs";
 import {echoMessageUseCase} from "../application/echoMessageUseCase.mjs";
 import {telegramApiClient} from "../adapters/telegramApiClient.mjs";
 

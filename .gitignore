@@ -1,5 +1,5 @@
 # Telegram token
-token.mjs
+/token.mjs
 
 # IDE
 .idea/
@@ -10,3 +10,4 @@ node_modules/
 # Environment
 .env
 .env.*
+!.env.example
