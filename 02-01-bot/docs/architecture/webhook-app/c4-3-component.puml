@@ -1,24 +1,44 @@
 @startuml C4_Component_WebhookApp
 !include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
 
-title Компоненты — Webhook-приложение
+title Компоненты — Webhook-приложение (целевая архитектура по спецификациям)
 
-System_Ext(telegram, "Telegram Bot API", "Передаёт webhook-обновления, настраивает webhook и доставляет исходящие сообщения.")
+System_Ext(telegram, "Telegram Bot API", "Передаёт webhook-обновления и доставляет исходящие сообщения.")
+System_Ext(frankfurter, "Frankfurter API", "Возвращает курс одной валюты к другой.")
+System_Ext(weatherapi, "WeatherAPI.com", "Возвращает текущую погоду по названию города.")
 
 Container_Boundary(webhook_app, "Webhook-приложение — Node.js, Hono") {
     Component(server_entry, "Точка входа сервера", "JavaScript Module", "Запускает HTTP-сервер и при запуске регистрирует URL webhook в Telegram.")
     Component(http_app, "HTTP-приложение", "Hono Application", "Создаёт экземпляр Hono, подключает маршрутизатор и отвечает 404 для неизвестных путей.")
-    Component(webhook_router, "Маршрутизатор webhook", "Hono Router", "Проверяет секретный заголовок, читает обновление и вызывает сценарий обработки сообщения.")
-    Component(echo_use_case, "Сценарий эхо-ответа", "JavaScript Module", "Игнорирует сообщения без текста, ждёт 5 секунд и передаёт текст для отправки с заданным префиксом.")
+    Component(webhook_router, "Маршрутизатор webhook", "Hono Router", "Проверяет секретный заголовок, читает обновление и передаёт сообщение в маршрутизатор команд.")
+    Component(command_router, "Маршрутизатор команд", "JavaScript Module", "Разбирает команду, регистр, суффикс @имя_бота и аргументы; выбирает сценарий или ответ по умолчанию.")
+    Component(start_use_case, "Сценарий приветствия", "JavaScript Module", "Отправляет приветствие с командами конвертации валют и прогноза погоды.")
+    Component(convert_use_case, "Сценарий конвертации валют", "JavaScript Module", "Проверяет формат суммы и валют, получает курс и формирует ответ с датой.")
+    Component(weather_use_case, "Сценарий погоды", "JavaScript Module", "Проверяет название города, получает текущую погоду и формирует ответ на русском языке.")
+    Component(default_use_case, "Ответ по умолчанию", "JavaScript Module", "Подсказывает доступные команды для обычного текста и неизвестных команд.")
     Component(telegram_client, "Клиент Telegram Bot API", "JavaScript Module", "Вызывает Telegram Bot API для регистрации webhook и отправки сообщений.")
+    Component(frankfurter_client, "Клиент Frankfurter", "JavaScript Module", "Запрашивает курс по HTTPS GET /v2/rate/{from}/{to}.")
+    Component(weatherapi_client, "Клиент WeatherAPI.com", "JavaScript Module", "Запрашивает погоду по HTTPS GET /v1/current.json с API-ключом и lang=ru.")
 }
 
 Rel(server_entry, http_app, "Передаёт HTTP-обработчик серверу")
 Rel(server_entry, telegram_client, "Регистрирует webhook при запуске")
 Rel(http_app, webhook_router, "Подключает маршрут")
-Rel(webhook_router, echo_use_case, "Передаёт сообщение и функцию отправки")
-Rel(webhook_router, telegram_client, "Передаёт sendMessage как действие")
+Rel(webhook_router, command_router, "Передаёт сообщение после проверки секрета")
+Rel(command_router, telegram_client, "Передаёт sendMessage как действие сценариям")
+Rel(command_router, start_use_case, "Выбирает /start")
+Rel(command_router, convert_use_case, "Выбирает /convert")
+Rel(command_router, weather_use_case, "Выбирает /weather")
+Rel(command_router, default_use_case, "Выбирает для остальных сообщений")
+Rel(start_use_case, telegram_client, "Передаёт ответ для отправки")
+Rel(convert_use_case, frankfurter_client, "Запрашивает курс валют")
+Rel(convert_use_case, telegram_client, "Передаёт результат или подсказку")
+Rel(weather_use_case, weatherapi_client, "Запрашивает текущую погоду")
+Rel(weather_use_case, telegram_client, "Передаёт результат или подсказку")
+Rel(default_use_case, telegram_client, "Передаёт список команд")
 Rel(telegram_client, telegram, "HTTPS: setWebhook и sendMessage")
-Rel(telegram, webhook_router, "HTTPS: POST /telegram/webhook")
+Rel(telegram, webhook_router, "HTTPS: POST /telegram/webhook с секретным заголовком")
+Rel(frankfurter_client, frankfurter, "HTTPS GET: получает дату и курс")
+Rel(weatherapi_client, weatherapi, "HTTPS GET: получает данные текущей погоды")
 
 @enduml

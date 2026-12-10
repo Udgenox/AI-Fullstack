@@ -1,15 +1,21 @@
 @startuml C4_Context_TelegramEchoBot
 !include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
 
-title Контекст системы — Telegram echo-бот
+title System Context — Currency & Weather Telegram Bot (Hono webhook)
 
-Person(user, "Пользователь Telegram", "Отправляет боту текстовые сообщения и получает эхо-ответы.")
-System(bot, "Telegram echo-бот", "Принимает Telegram webhook, проверяет секрет и повторяет текстовое сообщение через 5 секунд.")
-System_Ext(telegram, "Telegram Bot API", "Доставляет обновления боту и отправляет сообщения пользователю.")
+Person(user, "Пользователь Telegram", "Пишет боту в личный чат или группу: /start, /convert, /weather или другое сообщение.")
+System(bot, "Currency & Weather Telegram Bot", "Приветствует пользователя, конвертирует валюты, показывает текущую погоду и подсказывает команды для остальных сообщений.")
+System_Ext(telegram, "Telegram Platform", "Telegram Messenger и Bot API для доставки обновлений и ответов.")
+System_Ext(tunnel, "Cloudflare Quick Tunnel", "Публичный HTTPS endpoint, который перенаправляет webhook-запросы на сервер бота.")
+System_Ext(frankfurter, "Frankfurter", "Сервис курсов валют api.frankfurter.dev; авторизация не требуется.")
+System_Ext(weatherapi, "WeatherAPI.com", "Сервис текущей погоды api.weatherapi.com; требует API-ключ.")
 
-Rel(user, telegram, "Отправляет текстовые сообщения")
-Rel(telegram, bot, "Передаёт обновления и webhook-запросы по HTTPS")
-Rel(bot, telegram, "Настраивает webhook и отправляет эхо-ответы по HTTPS")
+Rel(user, telegram, "Отправляет команды и сообщения")
 Rel(telegram, user, "Доставляет ответы бота")
+Rel(telegram, tunnel, "Передаёт обновления, HTTPS POST /telegram/webhook с секретным заголовком")
+Rel(tunnel, bot, "Перенаправляет webhook-запросы на локальный сервер")
+Rel(bot, telegram, "Регистрирует webhook и отправляет ответы через HTTPS Bot API")
+Rel(bot, frankfurter, "Получает валютный курс, HTTPS GET /v2/rate/{from}/{to}")
+Rel(bot, weatherapi, "Получает текущую погоду, HTTPS GET /v1/current.json")
 
 @enduml

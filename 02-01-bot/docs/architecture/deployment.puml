@@ -1,23 +1,27 @@
 @startuml C4_Deployment_TelegramEchoBot
 !include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Deployment.puml
 
-title Развёртывание — Telegram echo-бот
+title Развёртывание — Currency & Weather Telegram Bot (целевой вариант)
 
 System_Ext(telegram, "Telegram Bot API", "Принимает регистрацию webhook и исходящие сообщения, отправляет обновления боту.")
+System_Ext(frankfurter, "Frankfurter API", "Внешний сервис курсов валют.")
+System_Ext(weatherapi, "WeatherAPI.com", "Внешний сервис текущей погоды.")
 
 Deployment_Node(execution_host, "Окружение запуска", "Хост не указан", "Проект не фиксирует ОС или облачного провайдера.") {
     Deployment_Node(node_runtime, "Среда Node.js", "Node.js", "Запускает сервер из src/index.mjs на process.env.PORT или порту 3000.") {
-        Container(bot_app, "Webhook-приложение", "Node.js, Hono", "Обрабатывает POST /telegram/webhook и отправляет эхо-ответы через Telegram Bot API.")
+        Container(bot_app, "Webhook-приложение", "Node.js, Hono", "Проверяет webhook, выполняет команды /start, /convert и /weather, отправляет ответы в Telegram.")
     }
 
-    Deployment_Node(ngrok_agent, "Агент туннеля", "ngrok CLI", "Запускается скриптом npm run tunnel и перенаправляет порт 3000.")
+    Deployment_Node(tunnel_agent, "Агент туннеля", "Cloudflare Quick Tunnel", "Целевая схема со скриншота: публикует локальный сервер по HTTPS. В текущем config.mjs проекта настроен ngrok.")
 }
 
-Deployment_Node(ngrok_edge, "Публичная точка входа", "ngrok", "Настроенный домен tinwork-showman-uncurled.ngrok-free.dev принимает публичные HTTPS-запросы.")
+Deployment_Node(tunnel_edge, "Публичная точка входа", "Cloudflare Quick Tunnel", "Публичный HTTPS endpoint *.trycloudflare.com из целевой схемы.")
 
-Rel(telegram, ngrok_edge, "HTTPS: POST /telegram/webhook")
-Rel(ngrok_edge, ngrok_agent, "Передаёт запросы через туннель")
-Rel(ngrok_agent, bot_app, "Перенаправляет на localhost:3000")
-Rel(bot_app, telegram, "HTTPS: setWebhook и sendMessage")
+Rel(telegram, tunnel_edge, "HTTPS: POST /telegram/webhook с секретным заголовком")
+Rel(tunnel_edge, tunnel_agent, "Передаёт webhook-запросы через туннель")
+Rel(tunnel_agent, bot_app, "Перенаправляет на локальный порт приложения")
+Rel(bot_app, telegram, "HTTPS Bot API: setWebhook и sendMessage")
+Rel(bot_app, frankfurter, "HTTPS GET: получает валютный курс")
+Rel(bot_app, weatherapi, "HTTPS GET: получает текущую погоду")
 
 @enduml
