@@ -7,7 +7,8 @@
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "set-webhook": "node scripts/set-webhook.js",
-    "webhook-info": "node scripts/webhook-info.js"
+    "webhook-info": "node scripts/webhook-info.js",
+    "tunnel": "ngrok http 3000"
   },
   "dependencies": {
     "@hono/node-server": "^1.19.0",
