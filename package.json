@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "node --watch src/index.js",
+    "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "set-webhook": "node scripts/set-webhook.js",
     "webhook-info": "node scripts/webhook-info.js",
     "tunnel": "ngrok http 3000"
