@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: telegram-bot
+    runtime: node
+    plan: free
+    buildCommand: corepack enable && pnpm install --frozen-lockfile
+    startCommand: node src/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: WEATHER_API_KEY
+        sync: false
+      - key: PUBLIC_URL
+        fromService:
+          type: web
+          name: telegram-webhook-bot
+          envVarKey: RENDER_EXTERNAL_URL
