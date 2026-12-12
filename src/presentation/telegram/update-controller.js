@@ -9,17 +9,32 @@ const formatHelp = ({ greeting, commands }) => [
   "",
   ...commands.map(({ command, description }) => `${command} — ${description}`),
   "",
-  "Примеры: /weather Минск · /convert 100 EUR · /advice",
+  "Примеры: /weather Минск · /convert 100 EUR · /advice · /joke programming · /dog",
 ].join("\n");
 
 const unsupportedInputText = [
-  "Пока я понимаю только команды. Вот что можно сделать:",
+  "Рад буду помочь, выбери команду:",
   "/start — показать подсказку",
   "/weather <город> — узнать погоду",
   "/convert <сумма> <валюта> — пересчитать сумму в USD",
   "/advice — получить случайный короткий совет",
-  "Например: /weather Минск, /convert 100 EUR или /advice",
+  "/joke [категория] — получить случайную безопасную шутку",
+  "/dog — получить случайное фото собаки",
+  "Например: /weather Минск, /convert 100 EUR, /advice, /joke programming или /dog",
 ].join("\n");
+
+const jokeFormatHelp = "Формат: /joke или /joke <категория>\nНапример: /joke programming";
+
+const formatJokeError = (error, category) => {
+  if (error === "CATEGORY_NOT_FOUND") {
+    return `❌ Не нашёл шуток в категории «${category}».\n\n${jokeFormatHelp}`;
+  }
+  return "⚠️ Сервис шуток сейчас недоступен, попробуй позже.";
+};
+
+const formatJoke = (joke) => joke.type === "single"
+  ? joke.joke
+  : `${joke.setup}\n\n${joke.delivery}`;
 
 const formatNumber = (value, fractionDigits = 1) => new Intl.NumberFormat("ru-RU", {
   maximumFractionDigits: fractionDigits,
@@ -62,7 +77,7 @@ const formatConversion = (conversion) => {
   return `${amount} ${conversion.sourceCurrency} = ${usd}\nКурс на ${conversion.date}: 1 ${conversion.sourceCurrency} = ${rate} USD`;
 };
 
-export const createTelegramUpdateController = ({ messenger, startConversation, getCurrentWeather, convertCurrencyToUsd, getRandomAdvice }) => ({
+export const createTelegramUpdateController = ({ messenger, startConversation, getCurrentWeather, convertCurrencyToUsd, getRandomAdvice, getRandomJoke, getRandomDogImage }) => ({
   execute: async (update) => {
     const message = update.message;
     if (!message?.chat?.id || typeof message.text !== "string") return;
@@ -104,6 +119,33 @@ export const createTelegramUpdateController = ({ messenger, startConversation, g
     if (command.name === "advice") {
       const result = await getRandomAdvice.execute();
       await messenger.sendMessage(chatId, formatAdviceResult(result));
+      return;
+    }
+
+    if (command.name === "joke") {
+      if (command.argument && !/^[a-z]+$/i.test(command.argument)) {
+        await messenger.sendMessage(chatId, `🤔 Не понял запрос.\n\n${jokeFormatHelp}`);
+        return;
+      }
+
+      const category = command.argument || "Any";
+      const result = await getRandomJoke.execute({ category });
+      await messenger.sendMessage(chatId, result.ok ? formatJoke(result) : formatJokeError(result.error, category));
+      return;
+    }
+
+    if (command.name === "dog") {
+      const result = await getRandomDogImage.execute();
+      if (!result.ok) {
+        await messenger.sendMessage(chatId, "⚠️ Сервис с фото собак сейчас недоступен, попробуй позже.");
+        return;
+      }
+
+      try {
+        await messenger.sendPhoto(chatId, result.imageUrl);
+      } catch {
+        await messenger.sendMessage(chatId, "⚠️ Не получилось отправить фото, попробуй ещё раз.");
+      }
       return;
     }
 

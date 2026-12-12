@@ -8,6 +8,8 @@ System_Ext(telegram, "Telegram", "Доставляет webhook-обновлен�
 System_Ext(weatherApi, "WeatherAPI.com", "Возвращает текущую погоду")
 System_Ext(frankfurter, "Frankfurter", "Предоставляет справочные курсы валют")
 System_Ext(adviceSlip, "Advice Slip API", "Возвращает случайный совет без API-ключа")
+System_Ext(jokeApi, "JokeAPI", "Возвращает безопасные случайные шутки")
+System_Ext(dogCeo, "Dog CEO API", "Возвращает URL случайного фото собаки")
 
 System_Boundary(telegramBotSystem, "Telegram-бот") {
     Container(botApplication, "Bot Application", "Node.js 24, JavaScript, Hono", "Принимает Telegram webhook, выполняет команды и формирует ответы в одном процессе")
@@ -19,5 +21,7 @@ Rel(botApplication, telegram, "Отправляет сообщения", "HTTPS 
 Rel(botApplication, weatherApi, "Получает текущие условия погоды", "HTTPS")
 Rel(botApplication, frankfurter, "Получает курс исходной валюты к USD", "HTTPS")
 Rel(botApplication, adviceSlip, "Получает случайный совет", "HTTPS")
+Rel(botApplication, jokeApi, "Получает безопасную случайную шутку", "HTTPS")
+Rel(botApplication, dogCeo, "Получает URL фото собаки", "HTTPS")
 
 @enduml

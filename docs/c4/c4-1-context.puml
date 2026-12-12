@@ -4,11 +4,13 @@
 title Контекст системы — Telegram-бот
 
 Person(telegramUser, "Пользователь Telegram", "Отправляет боту команды и получает ответы")
-System(telegramBot, "Telegram-бот", "Показывает погоду, переводит валюту в USD и выдаёт короткий случайный совет")
+System(telegramBot, "Telegram-бот", "Показывает погоду, переводит валюту в USD, выдаёт случайный совет и шутку, присылает фото собаки")
 System_Ext(telegram, "Telegram", "Доставляет сообщения через webhook и предоставляет Bot API")
 System_Ext(weatherApi, "WeatherAPI.com", "Возвращает текущую погоду по названию города")
 System_Ext(frankfurter, "Frankfurter", "Предоставляет справочные курсы валют")
 System_Ext(adviceSlip, "Advice Slip API", "Возвращает случайный короткий совет без API-ключа")
+System_Ext(jokeApi, "JokeAPI", "Возвращает безопасные случайные шутки, при необходимости по категории")
+System_Ext(dogCeo, "Dog CEO API", "Возвращает URL случайного фото собаки")
 
 Rel(telegramUser, telegram, "Отправляет команды и читает ответы", "Telegram")
 Rel(telegram, telegramBot, "Передаёт обновления", "Webhook over HTTPS")
@@ -16,5 +18,7 @@ Rel(telegramBot, telegram, "Отправляет ответы пользоват
 Rel(telegramBot, weatherApi, "Запрашивает погоду в городе", "HTTPS")
 Rel(telegramBot, frankfurter, "Запрашивает курс валюты к USD", "HTTPS")
 Rel(telegramBot, adviceSlip, "Запрашивает случайный совет", "HTTPS")
+Rel(telegramBot, jokeApi, "Запрашивает безопасную шутку", "HTTPS")
+Rel(telegramBot, dogCeo, "Запрашивает URL случайного фото собаки", "HTTPS")
 
 @enduml

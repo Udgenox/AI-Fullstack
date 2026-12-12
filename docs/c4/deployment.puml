@@ -1,0 +1,31 @@
+@startuml C4_Deployment_TelegramBot
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Deployment.puml
+
+title Развёртывание — Telegram-бот
+
+Person(telegramUser, "Пользователь Telegram", "Отправляет команды и получает ответы")
+System_Ext(telegram, "Telegram", "Доставляет webhook и предоставляет Bot API")
+System_Ext(weatherApi, "WeatherAPI.com", "Текущая погода")
+System_Ext(frankfurter, "Frankfurter", "Справочные курсы валют")
+System_Ext(adviceSlip, "Advice Slip API", "Случайные советы")
+System_Ext(jokeApi, "JokeAPI", "Безопасные шутки")
+System_Ext(dogCeo, "Dog CEO API", "URL случайных фото собак")
+
+Deployment_Node(internet, "Internet", "Public network") {
+    Deployment_Node(render, "Render", "Cloud PaaS", "Production hosting") {
+        Deployment_Node(botWebService, "telegram-bot", "Render Web Service / Node.js 24", "HTTPS service; PORT is supplied by Render") {
+            Container(botApplication, "Bot Application", "Node.js 24, JavaScript, Hono", "Single process containing webhook presentation, application use cases, and external API adapters. Secrets are injected through environment variables.")
+        }
+    }
+}
+
+Rel(telegramUser, telegram, "Отправляет команды и получает ответы", "Telegram")
+Rel(telegram, botApplication, "Передаёт обновления", "Webhook over HTTPS")
+Rel(botApplication, telegram, "Отправляет текст и фото", "HTTPS Bot API")
+Rel(botApplication, weatherApi, "Запрашивает погоду", "HTTPS")
+Rel(botApplication, frankfurter, "Запрашивает курс к USD", "HTTPS")
+Rel(botApplication, adviceSlip, "Запрашивает совет", "HTTPS")
+Rel(botApplication, jokeApi, "Запрашивает безопасную шутку", "HTTPS")
+Rel(botApplication, dogCeo, "Запрашивает URL фото собаки", "HTTPS")
+
+@enduml

@@ -1,0 +1,45 @@
+@startuml UC_04_DOG
+title UC-04 — Отправить случайное фото собаки
+
+|Пользователь|
+start
+:Отправить /dog;
+
+|Presentation|
+:Распознать команду;
+note right
+Текст после /dog игнорируется.
+end note
+
+|Application|
+:Запросить случайное фото собаки;
+
+|Dog CEO Adapter|
+:GET /breeds/image/random;
+if (HTTP успешен, status = success и message содержит URL?) then (да)
+  :Вернуть URL из поля message;
+else (нет)
+  |Application|
+  :Вернуть ошибку сервиса фото;
+  |Presentation|
+  :Отправить «Сервис с фото собак
+  сейчас недоступен, попробуй позже.»;
+  stop
+endif
+
+|Presentation|
+:Вызвать sendPhoto для исходного чата
+с URL изображения без подписи;
+
+|Telegram Adapter|
+:Отправить фото через Telegram Bot API;
+if (Telegram принял фото?) then (да)
+  stop
+else (нет)
+  |Presentation|
+  :Отправить «Не получилось отправить фото,
+  попробуй ещё раз.» через sendMessage;
+  stop
+endif
+
+@enduml

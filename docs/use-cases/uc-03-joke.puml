@@ -1,0 +1,74 @@
+@startuml UC_03_JOKE
+title UC-03 — Получить случайную шутку
+
+|Пользователь|
+start
+:Отправить /joke или /joke <категория>;
+
+|Presentation|
+:Распознать команду и разобрать категорию;
+if (Формат корректен?) then (да)
+else (нет)
+  :Отправить подсказку формата;
+  stop
+endif
+
+|Application|
+:Запросить безопасную случайную шутку;
+note right
+Если категория не указана,
+запрашивается Any.
+end note
+
+|JokeAPI Adapter|
+:GET /joke/<категория>?safe-mode;
+if (HTTP успешен и тело ответа корректно?) then (да)
+  if (Ответ содержит error: true?) then (да)
+    if (Категория указана?) then (да)
+      |Application|
+      :Вернуть результат «шутки в категории не найдены»;
+      |Presentation|
+      :Отправить сообщение о ненайденной категории
+      и подсказку формата;
+      stop
+    else (нет)
+      |Application|
+      :Вернуть ошибку получения шутки;
+      |Presentation|
+      :Отправить сообщение о недоступности сервиса;
+      stop
+    endif
+  else (нет)
+    if (type = single?) then (да)
+      :Вернуть поле joke;
+    else (нет)
+      if (type = twopart?) then (да)
+        :Вернуть setup и delivery;
+      else (нет)
+        |Application|
+        :Вернуть ошибку неожиданного формата;
+        |Presentation|
+        :Отправить сообщение о недоступности сервиса;
+        stop
+      endif
+    endif
+  endif
+else (нет)
+  |Application|
+  :Преобразовать сетевую, HTTP
+  или ошибку структуры ответа;
+  |Presentation|
+  :Отправить сообщение о недоступности сервиса;
+  stop
+endif
+
+|Presentation|
+if (Одночастная шутка?) then (да)
+  :Сформировать текст из joke;
+else (нет)
+  :Сформировать setup, пустую строку, delivery;
+endif
+:Отправить шутку в исходный чат;
+stop
+
+@enduml

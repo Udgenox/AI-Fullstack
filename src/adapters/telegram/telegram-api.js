@@ -15,6 +15,7 @@ const callTelegram = async (token, method, payload) => {
 
 export const createTelegramApi = (token) => ({
   sendMessage: (chatId, text) => callTelegram(token, "sendMessage", { chat_id: chatId, text }),
+  sendPhoto: (chatId, photo) => callTelegram(token, "sendPhoto", { chat_id: chatId, photo }),
   setWebhook: ({ url, secretToken }) => callTelegram(token, "setWebhook", {
     url,
     secret_token: secretToken,

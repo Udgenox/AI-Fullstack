@@ -41,4 +41,6 @@ src/
   adapters/weather/                # WeatherAPI.com
   adapters/currency/               # курсы валют и пересчёт в USD
   adapters/advice/                 # Advice Slip API
+  adapters/joke/                   # JokeAPI
+  adapters/dog/                    # Dog CEO API
 ```
