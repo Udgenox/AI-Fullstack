@@ -3,7 +3,7 @@ services:
     name: telegram-bot
     runtime: node
     plan: free
-    buildCommand: corepack enable && pnpm install --frozen-lockfile
+    buildCommand: pnpm install --frozen-lockfile
     startCommand: node src/index.js
     healthCheckPath: /health
     envVars:
