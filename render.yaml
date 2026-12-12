@@ -6,6 +6,12 @@ services:
     buildCommand: pnpm install --frozen-lockfile
     startCommand: node src/index.js
     healthCheckPath: /health
+    buildFilter:
+      ignoredPaths:
+        - "*.md"
+        - "**/*.md"
+        - docs/**
+        - screenshots/**
     envVars:
       - key: TELEGRAM_BOT_TOKEN
         sync: false
