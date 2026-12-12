@@ -14,4 +14,7 @@ services:
       - key: WEATHER_API_KEY
         sync: false
       - key: PUBLIC_URL
-        sync: false
+        fromService:
+          type: web
+          name: telegram-bot
+          envVarKey: RENDER_EXTERNAL_URL
